@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manju IMS - Advanced Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body.dark-mode { background-color: #0f172a; color: #f8fafc; }
+        .dark-mode .bg-white { background-color: #1e293b !important; color: white !important; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+        .glass-card { background: white; border-radius: 2rem; border: 1px solid #e2e8f0; transition: all 0.3s ease; }
+        .glass-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.05); }
+        .nav-link:hover, .active-link { background: #1e293b; color: white; border-left: 4px solid #3b82f6; }
+        #sidebar { transition: transform 0.3s ease-in-out; }
+    </style>
+</head>
+<body class="flex min-h-screen overflow-x-hidden">
+
+    <div id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-[#0f172a] z-50 flex flex-col transform -translate-x-full lg:translate-x-0 lg:static shadow-2xl">
+        <div class="p-8 border-b border-slate-800 flex items-center gap-3">
+            <div class="bg-blue-600 p-2 rounded-xl text-white font-bold italic shadow-lg text-lg">MS</div>
+            <span class="text-xl font-extrabold text-white tracking-tighter">DigiGo IMS</span>
+        </div>
+        <nav class="flex-1 mt-8 px-4 space-y-2 text-slate-400">
+            <a href="#"class="active-link flex items-center gap-4 p-4 rounded-2xl">📊 Dashboard</a>
+            <a href="product.html" class=" nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">📦 Products</a>
+            <a href="supplier.html" class=" nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">🤝 Suppliers</a>
+            <a href="billing.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">🏪 Billing </a>
+            <a href="invoice.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">📜 Invoices</a>
+             <a href="revenew.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">💰 Revenue Report</a>
+            <a href="setting.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">⚙️ Settings</a>
+        </nav>
+        <div class="p-6 border-t border-slate-800 bg-slate-900 text-white">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center font-bold">M</div>
+                <div><p class="text-sm font-bold">Manju</p><p class="text-[10px] text-blue-400 uppercase">Admin</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex-1 flex flex-col min-w-0">
+        <header class="bg-white border-b p-4 lg:p-6 flex justify-between items-center sticky top-0 z-40">
+            <button onclick="toggleMenu()" class="lg:hidden p-4 bg-slate-100 rounded-xl">☰</button>
+            <h1 class="text-xl lg:text-2xl font-black text-slate-800 uppercase italic">Provisional Analytics</h1>
+            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest bg-slate-100 px-3 py-1 rounded-full">May 16, 2026</span>
+        </header>
+
+        <main class="p-4 lg:p-10 space-y-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="glass-card p-6 border-l-[8px] border-blue-500">
+                    <p class="text-slate-400 font-bold text-[10px] uppercase">Daily Sales</p>
+                    <h3 class="text-2xl font-black text-slate-800 mt-1">₹42,300</h3>
+                </div>
+                <div class="glass-card p-6 border-l-[8px] border-emerald-500">
+                    <p class="text-slate-400 font-bold text-[10px] uppercase">Inventory Worth</p>
+                    <h3 class="text-2xl font-black text-slate-800 mt-1">₹2.85 Lakhs</h3>
+                </div>
+                <div class="glass-card p-6 border-l-[8px] border-orange-500">
+                    <p class="text-slate-400 font-bold text-[10px] uppercase">Total Suppliers</p>
+                    <h3 class="text-2xl font-black text-slate-800 mt-1">12</h3>
+                </div>
+                <div class="glass-card p-6 border-l-[8px] border-red-500 bg-red-50/20">
+                    <p class="text-red-400 font-bold text-[10px] uppercase">Low Stock Alerts</p>
+                    <h3 class="text-2xl font-black text-red-600 mt-1">08</h3>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="glass-card p-8 flex flex-col items-center">
+                    <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest mb-6 text-center">Stock Category Analysis</h4>
+                    <div class="relative w-full h-[350px]">
+                        <canvas id="categoryPieChart"></canvas>
+                    </div>
+                </div>
+                <div class="glass-card p-8 flex flex-col items-center">
+                    <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest mb-6 text-center">Top Product Stock Levels</h4>
+                    <div class="relative w-full h-[350px]">
+                        <canvas id="stockBarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="glass-card p-8">
+                    <h4 class="text-xs font-black text-slate-800 uppercase tracking-widest mb-6 flex items-center gap-2">
+                        🔥 Fast Selling Items
+                    </h4>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center p-3 bg-blue-50 rounded-2xl">
+                            <span class="font-bold text-sm text-blue-800 italic">Ponni Rice (25kg)</span>
+                            <span class="text-xs font-black bg-blue-200 px-3 py-1 rounded-full">34 Sold Today</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-blue-50 rounded-2xl">
+                            <span class="font-bold text-sm text-blue-800 italic">Sunflower Oil (1L)</span>
+                            <span class="text-xs font-black bg-blue-200 px-3 py-1 rounded-full">28 Sold Today</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-8 bg-orange-50/30 border-orange-100">
+                    <h4 class="text-xs font-black text-orange-600 uppercase tracking-widest mb-6 flex items-center gap-2">
+                        ⚠️ Expiring Soon (Next 7 Days)
+                    </h4>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center p-4 bg-white rounded-2xl border border-orange-200">
+                            <div><p class="font-bold text-sm">Fresh Milk 500ml</p><p class="text-[10px] text-red-500 font-bold">Expires in 2 days</p></div>
+                            <span class="text-xs font-bold text-slate-400">#DAI-01</span>
+                        </div>
+                        <div class="flex justify-between items-center p-4 bg-white rounded-2xl border border-orange-200">
+                            <div><p class="font-bold text-sm">Curd Packet</p><p class="text-[10px] text-red-500 font-bold">Expires in 3 days</p></div>
+                            <span class="text-xs font-bold text-slate-400">#DAI-02</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card p-8">
+                <h4 class="text-xs font-black text-slate-800 uppercase tracking-widest mb-6 italic">Supplier Contacts</h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                        <p class="font-bold text-sm text-slate-700">Meenakshi Grains</p>
+                        <p class="text-xs text-blue-600 font-bold">98765 43210</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                        <p class="font-bold text-sm text-slate-700">Sri Oil Traders</p>
+                        <p class="text-xs text-blue-600 font-bold">94432 12345</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                        <p class="font-bold text-sm text-slate-700">Dairy Fresh Ltd</p>
+                        <p class="text-xs text-blue-600 font-bold">98421 98421</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="overlay" onclick="toggleMenu()" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden"></div>
+
+    <script>
+        function toggleMenu() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('overlay').classList.toggle('hidden');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+    // 1. PIE (DOUGHNUT) CHART - CATEGORY ANALYSIS
+    const pieCtx = document.getElementById('categoryPieChart').getContext('2d');
+    
+    
+    const centerTextPlugin = {
+        id: 'centerText',
+        beforeDraw: function(chart) {
+            if (chart.config.type === 'doughnut') {
+                const width = chart.width, height = chart.height, ctx = chart.ctx;
+                ctx.restore();
+                const fontSize = (height / 200).toFixed(2);
+                ctx.font = fontSize + "em Plus Jakarta Sans";
+                ctx.textBaseline = "middle";
+                const text = "1100", textX = Math.round((width - ctx.measureText(text).width) / 2), textY = height / 1.9;
+                ctx.fillStyle = "#0f172a";
+                ctx.fillText(text, textX, textY);
+                ctx.save();
+            }
+        }
+    };
+
+    new Chart(pieCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Grains', 'Oils', 'Dairy', 'Snacks'],
+            datasets: [{
+                data: [450, 200, 150, 300],
+                backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'],
+                borderWidth: 10,
+                borderColor: '#ffffff',
+                hoverOffset: 45, 
+                hoverBorderWidth: 0
+            }]
+        },
+        plugins: [centerTextPlugin],
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '75%', 
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 30,
+                        font: { size: 14, weight: '800' },
+                        usePointStyle: true,
+                        pointStyle: 'circle'
+                    }
+                },
+                
+                tooltip: {
+                    enabled: true,
+                    backgroundColor: '#0f172a', 
+                    titleFont: { size: 18, weight: 'bold', family: 'Plus Jakarta Sans' },
+                    bodyFont: { size: 16, weight: '600' },
+                    padding: 20,
+                    cornerRadius: 15,
+                    displayColors: true,
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.label || '';
+                            let value = context.raw || 0;
+                            return ` ${label}: ${value} Units`; 
+                        }
+                    }
+                }
+            },
+            animation: { animateScale: true, animateRotate: true }
+        }
+    });
+
+    // 2. BAR CHART (STOCK LEVELS)
+    const barCtx = document.getElementById('stockBarChart').getContext('2d');
+    new Chart(barCtx, {
+        type: 'bar',
+        data: {
+            labels: ['Rice', 'Oil', 'Sugar', 'Dal', 'Soap', 'Milk'],
+            datasets: [{
+                label: 'Current Stock',
+                data: [120, 45, 300, 80, 25, 100],
+                backgroundColor: (c) => c.raw < 50 ? '#ef4444' : '#3b82f6',
+                borderRadius: 12,
+                hoverBackgroundColor: '#0f172a'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { weight: 'bold' } } },
+                x: { grid: { display: false }, ticks: { font: { weight: 'bold' } } }
+            },
+            plugins: { 
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#0f172a',
+                    padding: 15,
+                    cornerRadius: 10,
+                    callbacks: { label: (c) => ` Stock: ${c.raw} Nos` }
+                }
+            }
+        }
+    
+    });
+    window.onload = () => {
+    
+    const savedTheme = localStorage.getItem('manju_theme');
+    if (savedTheme === 'dark') {
+        document.body.classList.add('dark-mode');
+    }
+    
+    // உங்களுக்கு ஏற்கனவே அந்த பக்கத்துல இருக்கிற பழைய லோடு பங்க்ஷன்கள்...
+    loadStockFromLocalStorage(); 
+};
+});
+    </script>
+</body>
+</html>

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manju IMS - Final Inventory</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Libre+Barcode+128&display=swap" rel="stylesheet">
+    <style>
+        body.dark-mode { background-color: #0f172a; color: #f8fafc; }
+       .dark-mode .bg-white { background-color: #1e293b !important; color: white !important; }
+           body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f3f4f6; overflow-x: hidden; }
+        .barcode-font { font-family: 'Libre Barcode 128', cursive; font-size: 28px; color: #334155; line-height: 1; }
+        @media (max-width: 768px) {
+            .table-responsive-wrapper { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        }
+        .table-scroll-area { width: 100%; overflow-x: auto; background: white; border-radius: 2rem; -webkit-overflow-scrolling: touch; }
+        .nav-link:hover, .active-link { background: #1e293b; color: white; border-left: 4px solid #3b82f6; }
+        #sidebar { transition: transform 0.3s ease-in-out; }
+    </style>
+</head>
+<body class="flex min-h-screen">
+
+    <div id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-[#0f172a] z-50 flex flex-col transform -translate-x-full lg:translate-x-0 lg:static shadow-2xl transition-transform duration-300">
+        <div class="p-8 border-b border-slate-800 flex items-center gap-3">
+            <div class="bg-blue-600 p-2 rounded-xl text-white font-bold italic text-lg shadow-lg">MS</div>
+            <span class="text-xl font-extrabold text-white tracking-tight italic">DigiGo INS</span>
+        </div>
+        <nav class="flex-1 mt-8 px-4 space-y-2 text-slate-400">
+            <a href="index.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">📊 Dashboard</a>
+            <a href="#" class="active-link flex items-center gap-4 p-4 rounded-2xl">📦 Products</a>
+            <a href="supplier.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">🤝 Suppliers</a>
+            <a href="billing.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">🏪 Billing </a>
+            <a href="invoice.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">📜 Invoices</a>
+            <a href="revenew.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">💰 Revenue Report</a>
+            <a href="setting.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">⚙️ Settings</a>
+        </nav>
+    </div>
+
+    <div class="flex-1 flex flex-col min-w-0">
+        <header class="bg-white border-b p-4 gap-2 lg:p-6 flex justify-between items-center sticky top-0 z-40 shadow-sm">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleMenu()" class="lg:hidden p-2 bg-slate-100 rounded-xl text-slate-600 text-xl">☰</button>
+                <h1 class="text-lg lg:text-2xl font-black text-slate-800 uppercase italic tracking-tighter">Product Control</h1>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="downloadExcel()" class="bg-blue-800 text-white px-4 py-2 rounded-xl font-bold text-[10px] shadow-md uppercase">Excel Report</button>
+                <button onclick="downloadPDF()" class="bg-red-600 text-white px-3 lg:px-4 py-2 rounded-xl font-bold text-[14px] shadow-md"> Report PDF</button>
+                <button onclick="openModal()" class="bg-blue-600 text-white px-3 lg:px-4 py-2 rounded-xl font-bold text-[14px] shadow-md">+ ADD ITEM</button>
+            </div>
+        </header>
+
+        <main class="p-4 lg:p-8 space-y-6">
+            <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-200">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
+                    <div>
+                        <label class="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-1">Search</label>
+                        <input type="text" id="globalSearch" onkeyup="filterAll()" placeholder="Search Name..." class="w-full mt-1 p-2.5 bg-slate-50 border rounded-xl outline-none focus:ring-2 ring-blue-500 text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-1">Category</label>
+                        <select id="filterCat" onchange="filterAll()" class="w-full mt-1 p-2.5 bg-slate-50 border rounded-xl outline-none text-xs font-bold"></select>
+                    </div>
+                    <div>
+                        <label class="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-1">Price Filter</label>
+                        <select id="filterPrice" onchange="filterAll()" class="w-full mt-1 p-2.5 bg-slate-50 border rounded-xl outline-none text-xs">
+                            <option value="all">Any Price</option>
+                            <option value="0-100">Below ₹100</option>
+                            <option value="101-500">₹101 - ₹500</option>
+                            <option value="501+">Above ₹500</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-1">Stock Status</label>
+                        <select id="filterStock" onchange="filterAll()" class="w-full mt-1 p-2.5 bg-slate-50 border rounded-xl outline-none text-xs">
+                            <option value="all">All Items</option>
+                            <option value="low">Low Stock (&lt; 30)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-1">Exp Date</label>
+                        <input type="date" id="filterExp" onchange="filterAll()" class="w-full mt-1 p-2.5 bg-slate-50 border rounded-xl outline-none text-xs">
+                    </div>
+                    <button onclick="resetFilters()" class="bg-slate-100 text-slate-500 py-2.5 rounded-xl font-bold text-[10px] uppercase">Reset</button>
+                </div>
+            </div>
+
+            <div class="table-scroll-area shadow-sm">
+                <table class="w-full text-left min-w-[1100px]">
+                    <thead class="bg-[#0f172a] text-white text-[12px] font-black uppercase tracking-widest">
+                        <tr>
+                            <th class="p-4">S.N</th>
+                            <th class="p-4">Item Name</th>
+                            <th class="p-4">Category</th>
+                            <th class="p-4 text-center">Barcode</th>
+                            <th class="p-4">Invoice No</th>
+                            <th class="p-4">MFG Date</th>
+                            <th class="p-4">EXP Date</th>
+                            <th class="p-4 text-center">GST</th> <th class="p-4">Price</th>
+                            <th class="p-4 text-center">Stock/Unit</th>
+                            <th class="p-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productBody" class="divide-y divide-slate-100 text-[11px] font-bold text-slate-600 italic"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <div id="productModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-2xl rounded-[3rem] shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto animate-in zoom-in duration-200">
+            <div class="p-8 border-b bg-slate-50 flex justify-between items-center">
+                <h3 id="modalTitle" class="text-lg font-black uppercase italic text-slate-800">Setup Product</h3>
+                <button onclick="closeModal()" class="text-slate-400 text-3xl font-bold">✕</button>
+            </div>
+            <form id="productForm" class="p-8 grid grid-cols-2 gap-5" oninput="validateDates()">
+                <input type="hidden" id="editIndex">
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase block mb-1 tracking-widest">Invoice No</label>
+                    <input type="text" id="invNo" required class="w-full p-3 bg-slate-50 border rounded-xl outline-none">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase block mb-1 tracking-widest">Category</label>
+                    <div class="flex gap-2">
+                        <select id="catSelect" class="w-full p-3 bg-slate-50 border rounded-xl outline-none font-bold"></select>
+                        <button type="button" onclick="addNewCat()" class="bg-blue-100 text-blue-600 px-4 rounded-xl font-bold">+</button>
+                    </div>
+                </div>
+                <div class="col-span-2">
+                    <label class="text-[10px] font-black text-slate-400 uppercase block mb-1 tracking-widest">Item Name (Letters & Numbers Only)</label>
+                    <input type="text" id="name" oninput="this.value = this.value.replace(/[^a-zA-Z\s0-9()]/g, '')" required class="w-full p-3 bg-slate-50 border rounded-xl outline-none">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase block mb-1 tracking-widest">Price (₹)</label>
+                    <input type="number" id="price" required class="w-full p-3 bg-slate-50 border rounded-xl">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase block mb-1 tracking-widest italic">Stock Quantity</label>
+                    <input type="number" id="qty" required class="w-full p-3 bg-slate-50 border rounded-xl">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-blue-600 uppercase block mb-1 tracking-widest italic font-black">Unit (Type)</label>
+                    <select id="unit" class="w-full p-3 bg-slate-50 border border-blue-200 rounded-xl outline-none font-bold">
+                        <option>KG</option><option>Liter</option><option>Packet</option><option>Nos</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase block mb-1 tracking-widest">GST %</label>
+                    <select id="gst" class="w-full p-3 bg-slate-50 border rounded-xl font-bold"><option>5%</option><option>12%</option><option>18%</option></select>
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase block mb-1">MFG Date</label>
+                    <input type="date" id="mfg" required class="w-full p-3 bg-slate-50 border rounded-xl">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase block mb-1">EXP Date</label>
+                    <input type="date" id="exp" required class="w-full p-3 bg-slate-50 border rounded-xl">
+                    <p id="expError" class="text-[10px] text-red-500 font-bold hidden mt-1">Check Dates!</p>
+                </div>
+                <div class="col-span-2">
+                    <label class="text-[10px] font-black text-blue-600 uppercase block mb-1 tracking-widest">Custom Barcode (Optional / Leave Blank for Auto)</label>
+                    <input type="text" id="barcodeCustom" placeholder="Example: 8901030753955" class="w-full p-3 bg-blue-50 border border-blue-200 rounded-xl outline-none">
+                </div>
+                <button type="submit" id="saveBtn" class="col-span-2 bg-blue-600 text-white py-4 rounded-2xl font-black uppercase tracking-widest mt-4 shadow-xl">Store Product</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        
+        const initialProducts = [
+            { invNo: "INV-1001", name: "Ponni Rice 25kg", cat: "Grains", price: 1450, qty: 85, unit: "Nos", gst: "5%", mfg: "2026-01-10", exp: "2027-01-10", barcode: "BAR5001" },
+            { invNo: "INV-1002", name: "Gold Winner Sunflower Oil 1L", cat: "Oils", price: 185, qty: 120, unit: "Liter", gst: "5%", mfg: "2026-02-05", exp: "2026-12-05", barcode: "BAR5002" },
+            { invNo: "INV-1003", name: "Aavin Premium Milk 500ml", cat: "Dairy", price: 30, qty: 15, unit: "Nos", gst: "5%", mfg: "2026-05-14", exp: "2026-05-16", barcode: "BAR5003" },
+            { invNo: "INV-1004", name: "Tata Pure Sugar 1kg", cat: "Grains", price: 48, qty: 200, unit: "KG", gst: "5%", mfg: "2026-01-20", exp: "2026-11-20", barcode: "BAR5004" },
+            { invNo: "INV-1005", name: "Tata Crystal Salt 1kg", cat: "Grains", price: 25, qty: 140, unit: "KG", gst: "5%", mfg: "2026-01-01", exp: "2027-01-01", barcode: "BAR5005" },
+            { invNo: "INV-1006", name: "Aashirvaad Atta 5kg", cat: "Grains", price: 320, qty: 65, unit: "Packet", gst: "5%", mfg: "2026-02-15", exp: "2026-08-15", barcode: "BAR5006" },
+            { invNo: "INV-1007", name: "Udhayam Toor Dhall 1kg", cat: "Grains", price: 160, qty: 90, unit: "KG", gst: "5%", mfg: "2026-03-01", exp: "2027-02-28", barcode: "BAR5007" },
+            { invNo: "INV-1008", name: "Idhayam Gingelly Oil 500ml", cat: "Oils", price: 195, qty: 45, unit: "Liter", gst: "5%", mfg: "2026-01-15", exp: "2027-01-15", barcode: "BAR5008" },
+            { invNo: "INV-1009", name: "RKG Pure Ghee 200ml", cat: "Dairy", price: 170, qty: 35, unit: "Nos", gst: "12%", mfg: "2026-03-10", exp: "2026-09-10", barcode: "BAR5009" },
+            { invNo: "INV-1010", name: "Brooke Bond Three Roses Tea 250g", cat: "Snacks", price: 110, qty: 80, unit: "Packet", gst: "5%", mfg: "2026-02-20", exp: "2027-02-20", barcode: "BAR5010" },
+            { invNo: "INV-1011", name: "Bru Instant Coffee 100g", cat: "Snacks", price: 180, qty: 70, unit: "Packet", gst: "5%", mfg: "2026-01-25", exp: "2027-01-25", barcode: "BAR5011" },
+            { invNo: "INV-1012", name: "Surf Excel Easy Wash 1kg", cat: "Cleaning", price: 140, qty: 55, unit: "Packet", gst: "18%", mfg: "2026-02-01", exp: "2028-02-01", barcode: "BAR5012" },
+            { invNo: "INV-1013", name: "Vim Dishwash Bar 100g", cat: "Cleaning", price: 15, qty: 25, unit: "Nos", gst: "18%", mfg: "2026-04-01", exp: "2027-04-01", barcode: "BAR5013" },
+            { invNo: "INV-1014", name: "Dettol Liquid Handwash 200ml", cat: "Cleaning", price: 99, qty: 60, unit: "Nos", gst: "18%", mfg: "2026-03-15", exp: "2028-03-15", barcode: "BAR5014" },
+            { invNo: "INV-1015", name: "Britannia Marie Gold 250g", cat: "Snacks", price: 40, qty: 110, unit: "Packet", gst: "18%", mfg: "2026-03-20", exp: "2026-09-20", barcode: "BAR5015" },
+            { invNo: "INV-1016", name: "Aachi Chilli Powder 200g", cat: "Snacks", price: 65, qty: 95, unit: "Packet", gst: "5%", mfg: "2026-04-10", exp: "2027-04-10", barcode: "BAR5016" },
+            { invNo: "INV-1017", name: "Sakthi Garam Masala 100g", cat: "Snacks", price: 35, qty: 150, unit: "Packet", gst: "5%", mfg: "2026-03-05", exp: "2027-03-05", barcode: "BAR5017" },
+            { invNo: "INV-1018", name: "Amul Butter 100g", cat: "Dairy", price: 58, qty: 40, unit: "Nos", gst: "12%", mfg: "2026-04-15", exp: "2026-07-15", barcode: "BAR5018" },
+            { invNo: "INV-1019", name: "Kelloggs Corn Flakes 300g", cat: "Snacks", price: 150, qty: 30, unit: "Packet", gst: "18%", mfg: "2026-02-12", exp: "2027-02-12", barcode: "BAR5019" },
+            { invNo: "INV-1020", name: "Horlicks Health Drink 500g", cat: "Snacks", price: 275, qty: 50, unit: "Nos", gst: "18%", mfg: "2026-01-30", exp: "2027-01-30", barcode: "BAR5020" },
+            { invNo: "INV-1021", name: "Udhayam Moong Dhall 500g", cat: "Grains", price: 85, qty: 85, unit: "Packet", gst: "5%", mfg: "2026-03-22", exp: "2027-03-21", barcode: "BAR5021" },
+            { invNo: "INV-1022", name: "Maggi 2 Minute Noodles 280g", cat: "Snacks", price: 48, qty: 18, unit: "Packet", gst: "18%", mfg: "2026-04-05", exp: "2026-12-05", barcode: "BAR5022" },
+            { invNo: "INV-1023", name: "Anil Roasted Vermicelli 400g", cat: "Grains", price: 35, qty: 120, unit: "Packet", gst: "5%", mfg: "2026-02-18", exp: "2027-02-17", barcode: "BAR5023" },
+            { invNo: "INV-1024", name: "Aachi Turmeric Powder 100g", cat: "Snacks", price: 28, qty: 160, unit: "Packet", gst: "5%", mfg: "2026-04-01", exp: "2027-03-31", barcode: "BAR5024" },
+            { invNo: "INV-1025", name: "Santoor Sandal Soap 125g", cat: "Cleaning", price: 42, qty: 220, unit: "Nos", gst: "18%", mfg: "2026-03-10", exp: "2029-03-09", barcode: "BAR5025" },
+            { invNo: "INV-1026", name: "Colgate MaxFresh Paste 150g", cat: "Cleaning", price: 115, qty: 75, unit: "Nos", gst: "18%", mfg: "2026-02-25", exp: "2028-02-24", barcode: "BAR5026" },
+            { invNo: "INV-1027", name: "Parachute Coconut Oil 200ml", cat: "Oils", price: 90, qty: 90, unit: "Nos", gst: "5%", mfg: "2026-03-01", exp: "2028-02-28", barcode: "BAR5027" },
+            { invNo: "INV-1028", name: "Comfort Fabric Conditioner 250ml", cat: "Cleaning", price: 65, qty: 40, unit: "Nos", gst: "18%", mfg: "2026-04-12", exp: "2028-04-11", barcode: "BAR5028" },
+            { invNo: "INV-1029", name: "Harpic Bathroom Cleaner 500ml", cat: "Cleaning", price: 105, qty: 12, unit: "Nos", gst: "18%", mfg: "2026-03-20", exp: "2028-03-19", barcode: "BAR5029" },
+            { invNo: "INV-1030", name: "Lays Potato Chips Classic 50g", cat: "Snacks", price: 20, qty: 130, unit: "Packet", gst: "18%", mfg: "2026-05-01", exp: "2026-09-01", barcode: "BAR5030" }
+        ];
+
+        
+        let items = JSON.parse(localStorage.getItem('manju_ims_final'));
+        if (!items || items.length !== 30 || items[0].name.includes("(1)")) {
+            items = [...initialProducts];
+            localStorage.setItem('manju_ims_final', JSON.stringify(items));
+        }
+
+        let categories = ["Grains", "Oils", "Dairy", "Snacks", "Cleaning"];
+        let currentFiltered = [...items];
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); }
+
+        function updateUI() {
+            const sel = document.getElementById('catSelect');
+            const fil = document.getElementById('filterCat');
+            const opts = categories.map(c => `<option value="${c}">${c}</option>`).join('');
+            sel.innerHTML = opts;
+            fil.innerHTML = `<option value="All">All Category</option>` + opts;
+            renderTable();
+        }
+
+        function renderTable(data = items) {
+            currentFiltered = data;
+            const tbody = document.getElementById('productBody');
+            tbody.innerHTML = data.map((p, i) => `
+                <tr class="hover:bg-blue-50/50 border-b border-slate-50 transition-all">
+                    <td class="p-4 text-blue-800 font-mono">${(i + 1).toString().padStart(3, '0')}</td>
+                    <td class="p-4 font-black text-slate-800 uppercase text-[12px]">${p.name}</td>
+                    <td class="p-4 uppercase text-blue-500 font-black text-[12px]">${p.cat}</td>
+                    <td class="p-4 text-center">
+                        <span class="barcode-font">${p.barcode}</span><br>
+                        <span class="text-[9px] font-bold text-slate-600 uppercase">${p.barcode}</span>
+                    </td>
+                    <td class="p-4 text-slate-500">${p.invNo}</td>
+                    <td class="p-4 text-slate-400">${p.mfg}</td>
+                    <td class="p-4 text-red-400">${p.exp}</td>
+                    
+                    <td class="p-4 text-center text-blue-600 font-extrabold text-[12px]">${p.gst || '5%'}</td>
+                    
+                    <td class="p-4 font-black text-slate-800 text-[12px]">₹${p.price}</td>
+                    <td class="p-4 text-center text-[12px] font-black ${p.qty < 30 ? 'text-red-500 animate-pulse' : 'text-slate-800'}">${p.qty} <span class="text-[9px] text-slate-400">${p.unit}</span></td>
+                    <td class="p-4 text-right space-x-3">
+                        <button onclick="editItem(${items.indexOf(p)})" class="text-blue-800 font-bold hover:underline">EDIT</button>
+                        <button onclick="deleteItem(${items.indexOf(p)})" class="text-slate-500 hover:text-red-600 transition-all text-lg">
+                            <i class="bi bi-trash3-fill"></i>
+                        </button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        function filterAll() {
+            const s = document.getElementById('globalSearch').value.toLowerCase().trim();
+            const c = document.getElementById('filterCat').value;
+            const pr = document.getElementById('filterPrice').value;
+            const st = document.getElementById('filterStock').value;
+            const e = document.getElementById('filterExp').value;
+
+            const res = items.filter(i => {
+                const ms = i.name.toLowerCase().includes(s) || i.barcode.toLowerCase().includes(s);
+                const mc = (c === "All" || i.cat === c);
+                const me = (!e || i.exp === e);
+                const mst = (st === "all" || i.qty < 30);
+                let mp = true;
+                if(pr === "0-100") mp = i.price <= 100;
+                else if(pr === "101-500") mp = i.price > 100 && i.price <= 500;
+                else if(pr === "501+") mp = i.price > 500;
+                return ms && mc && me && mst && mp;
+            });
+            renderTable(res);
+        }
+
+        function resetFilters() {
+            document.querySelectorAll('input, select').forEach(el => el.value = el.tagName === 'SELECT' ? (el.id === 'filterCat' ? 'All' : 'all') : '');
+            renderTable();
+        }
+
+        function validateDates() {
+            const m = new Date(document.getElementById('mfg').value);
+            const e = new Date(document.getElementById('exp').value);
+            const btn = document.getElementById('saveBtn');
+            if(e <= m && document.getElementById('exp').value !== "") {
+                document.getElementById('expError').classList.remove('hidden'); btn.disabled = true; btn.style.opacity = "0.5";
+            } else {
+                document.getElementById('expError').classList.add('hidden'); btn.disabled = false; btn.style.opacity = "1";
+            }
+        }
+
+        function openModal() {
+            document.getElementById('productForm').reset();
+            document.getElementById('editIndex').value = "";
+            document.getElementById('modalTitle').innerText = "Add Product";
+            document.getElementById('productModal').classList.replace('hidden', 'flex');
+        }
+
+        function closeModal() { document.getElementById('productModal').classList.replace('flex', 'hidden'); }
+
+        function addNewCat() {
+            const nc = prompt("New Category:");
+            if (nc && !categories.includes(nc)) { categories.push(nc); updateUI(); }
+        }
+
+        document.getElementById('productForm').onsubmit = (e) => {
+            e.preventDefault();
+            const idx = document.getElementById('editIndex').value;
+            const customBc = document.getElementById('barcodeCustom').value.trim().toUpperCase();
+            
+            const itm = {
+                invNo: document.getElementById('invNo').value, 
+                name: document.getElementById('name').value,
+                cat: document.getElementById('catSelect').value, 
+                price: parseInt(document.getElementById('price').value),
+                qty: parseInt(document.getElementById('qty').value), 
+                unit: document.getElementById('unit').value,
+                gst: document.getElementById('gst').value, 
+                mfg: document.getElementById('mfg').value, 
+                exp: document.getElementById('exp').value,
+                barcode: customBc !== "" ? customBc : (idx === "" ? "BAR" + Math.floor(5000 + Math.random()*4000) : items[idx].barcode)
+            };
+            
+            if(idx === "") items.push(itm); else items[idx] = itm;
+            localStorage.setItem('manju_ims_final', JSON.stringify(items));
+            closeModal(); renderTable();
+        };
+
+        function editItem(i) {
+            openModal(); const p = items[i];
+            document.getElementById('editIndex').value = i;
+            document.getElementById('invNo').value = p.invNo;
+            document.getElementById('name').value = p.name;
+            document.getElementById('catSelect').value = p.cat;
+            document.getElementById('price').value = p.price;
+            document.getElementById('qty').value = p.qty;
+            document.getElementById('unit').value = p.unit;
+            document.getElementById('gst').value = p.gst;
+            document.getElementById('mfg').value = p.mfg;
+            document.getElementById('exp').value = p.exp;
+            document.getElementById('barcodeCustom').value = p.barcode;
+            document.getElementById('modalTitle').innerText = "Edit Product";
+        }
+
+        function deleteItem(i) { if(confirm("Confirm Delete?")) { items.splice(i, 1); localStorage.setItem('manju_ims_final', JSON.stringify(items)); renderTable(); } }
+
+        
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('l', 'mm', 'a4');
+            doc.text("Manju Store - Stock Report", 14, 15);
+            const rows = currentFiltered.map((p, i) => [i+1, p.name, p.cat, p.barcode, p.mfg, p.exp, p.gst || '5%', 'Rs.' + p.price, p.qty + " " + p.unit]);
+            doc.autoTable({ head: [['SN', 'Item', 'Cat', 'Barcode', 'MFG', 'EXP', 'GST', 'Price', 'Stock']], body: rows, startY: 22, theme: 'grid' });
+            doc.save("Inventory_Report.pdf");
+        }
+        
+        function downloadExcel() {
+            if (currentFiltered.length === 0) { alert("No Data Found!"); return; }
+            const dataToExport = currentFiltered.map((p, i) => ({
+                "S.No": i + 1, "Item Name": p.name, "Category": p.cat, "Barcode": p.barcode,
+                "Invoice No": p.invNo, "MFG Date": p.mfg, "EXP Date": p.exp, "GST %": p.gst || '5%', "Price (Rs.)": p.price, "Stock": p.qty, "Unit": p.unit
+            }));
+            const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Inventory");
+            XLSX.writeFile(workbook, "Manju_Store_Stock_Report.xlsx");
+        }
+        window.onload = () => {
+    // 1. Dark Mode தீம் செக் செய்தல்
+    const savedTheme = localStorage.getItem('manju_theme');
+    if (savedTheme === 'dark') {
+        document.body.classList.add('dark-mode');
+    }
+    
+    // 2. உங்களது பழைய UI அப்டேட் பங்க்ஷன் (ஏற்கனவே கோடில் இருந்தது)
+    if (typeof updateUI === 'function') {
+        updateUI();
+    }
+};
+        
+        
+    </script>
+</body>
+</html>

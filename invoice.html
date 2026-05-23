@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Manju IMS - Invoice Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=700;800&display=swap" rel="stylesheet">
+    <style>
+        body.dark-mode { background-color: #0f172a; color: #f8fafc; }
+        .dark-mode .bg-white { background-color: #1e293b !important; color: white !important; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9;  }
+        .nav-link:hover, .active-link { background: #0f172a; color: white; border-left: 5px solid #3b82f6; }
+        
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+
+        th { font-weight: 800 !important; color: #475569 !important; text-transform: uppercase; }
+        td { font-weight: 800 !important; color: #1e293b !important; }
+
+        #invoice-paper {
+            display: none !important;
+        }
+
+        @media print { 
+            .no-print, #sidebar, header, #report-table-section, .no-print-section { 
+                display: none !important; 
+            } 
+            body { background: white; }
+            
+            #invoice-paper { 
+                display: block !important; 
+                width: 100% !important;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body class="flex flex-col lg:flex-row min-h-screen">
+
+    <div id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-[#0f172a] z-50 flex flex-col transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-300 shadow-2xl">
+        <div class="p-8 border-b border-slate-800 flex items-center gap-3">
+            <div class="bg-blue-600 p-2 rounded-xl text-white font-bold italic text-lg">MS</div>
+            <span class="text-xl font-extrabold text-white tracking-tight italic">DigiGo IMS</span>
+        </div>
+        <nav class="flex-1 mt-8 px-4 space-y-2 text-slate-400">
+            <a href="index.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">📊 Dashboard</a>
+            <a href="product.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">📦 Products</a>
+            <a href="supplier.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">🤝 Suppliers</a>
+            <a href="billing.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">🏪 Billing </a>
+            <a href="#" class="active-link flex items-center gap-4 p-4 rounded-2xl">📜 Invoices</a>
+            <a href="revenew.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">💰 Revenue Report</a>
+            <a href="setting.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">⚙️ Settings</a>
+        </nav>
+    </div>
+
+    <div class="flex-1 flex flex-col min-w-0 max-w-full">
+        
+        <header class="bg-white border-b p-6 flex flex-col sm:flex-row justify-between items-center gap-4 sticky top-0 z-40">
+            <div>
+                <h1 class="text-xl font-black text-slate-800 uppercase italic flex items-center gap-2">
+                    <button onclick="toggleMenu()" class="lg:hidden p-2 bg-slate-100 rounded-xl text-blue-600 text-sm">☰</button>
+                    Invoice Studio
+                </h1>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <button onclick="printFilteredTableReport()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 rounded-xl font-black text-xs uppercase shadow-lg flex items-center gap-2 transition-all active:scale-95">
+                    <i class="bi bi-file-earmark-spreadsheet-fill"></i> Download Sales Report (Table)
+                </button>
+
+                <button onclick="printSelectedInvoice()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-xl font-black text-xs uppercase shadow-lg flex items-center gap-2 transition-all active:scale-95">
+                    <i class="bi bi-printer-fill"></i> Print Selected Invoice (Bill Card)
+                </button>
+            </div>
+        </header>
+
+        <main class="p-4 lg:p-10 space-y-6 overflow-x-hidden">
+            
+            <div class="no-print-section bg-white p-6 rounded-[2rem] border border-slate-200/60 shadow-sm flex flex-col md:flex-row gap-4 items-center justify-between">
+                <div class="relative w-full md:w-96">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" id="searchInvoice" oninput="filterInvoices()" placeholder="Search bill no/Customer name" class="w-full bg-slate-50 border border-slate-200 p-3.5 pl-11 rounded-2xl font-extrabold text-sm outline-none focus:border-blue-500 transition-all">
+                </div>
+                <div class="w-full md:w-64">
+                    <select id="dateFilter" onchange="filterInvoices()" class="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-2xl font-extrabold text-sm outline-none focus:border-blue-500 transition-all">
+                        <option value="all">📅 All Sales History</option>
+                        <option value="weekly">🗓️ This Week (7 Days)</option>
+                        <option value="monthly">🗓️ This Month (30 Days)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="report-table-section" class="bg-white rounded-[2rem] border border-slate-200/60 shadow-md p-6 lg:p-10">
+                <div class="mb-6 pb-6 border-b-4 border-slate-100 flex flex-col sm:flex-row justify-between items-start gap-4">
+                    <div>
+                        <h2 id="reportStoreName" class="text-3xl font-black text-blue-600 uppercase italic">Kids World Shop</h2>
+                        <p id="reportStoreAddress" class="text-[12px] font-extrabold text-slate-500 uppercase leading-relaxed">Chennai, Tamil Nadu<br>GSTIN: 33AAAAA1111A1Z1</p>
+                    </div>
+                    <div class="sm:text-right">
+                        <h3 class="text-xl font-black text-slate-800 tracking-tight uppercase italic border-b-2 border-blue-600 pb-1">OFFICIAL SALES REPORT</h3>
+                        <p class="text-xs font-bold text-slate-400 uppercase mt-2">Report Date: <span id="reportGenDate" class="text-slate-800 font-black">00/00/0000</span></p>
+                        <p class="text-xs font-bold text-slate-400 uppercase">Filter: <span id="reportPeriodLabel" class="text-blue-600 font-black">ALL SALES HISTORY</span></p>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50">
+                            <tr class="text-[11px] text-slate-500 border-b-2 border-slate-200">
+                                <th class="p-4">Date & Time</th>
+                                <th class="p-4">Invoice No</th>
+                                <th class="p-4">Customer Name</th>
+                                <th class="p-4 text-center">Pay Mode</th>
+                                <th class="p-4 text-right">Grand Total</th>
+                                <th class="p-4 text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="invoiceLogRows" class="text-xs divide-y divide-slate-100">
+                            </tbody>
+                    </table>
+                </div>
+                <div id="noHistoryMsg" class="hidden text-center py-8 text-slate-400 font-bold uppercase text-xs">
+                    ❌ No bill!
+                </div>
+            </div>
+
+            <div id="invoice-paper" class="bg-white max-w-4xl mx-auto rounded-[3rem] p-8 lg:p-16 border border-slate-200">
+                <div class="flex flex-col sm:flex-row justify-between items-start border-b-4 border-slate-100 pb-8 mb-8">
+                    <div class="space-y-2">
+                        <h2 id="displayStoreName" class="text-3xl font-black text-blue-600 italic uppercase">Kids World Shop</h2>
+                        <p id="displayAddress" class="text-[12px] font-extrabold text-slate-500 uppercase leading-relaxed tracking-wider">Chennai, Tamil Nadu<br>GSTIN: 33AAAAA1111A1Z1</p>
+                    </div>
+                    <div class="mt-6 sm:mt-0 sm:text-right space-y-1">
+                        <h3 class="text-4xl font-black text-slate-300 uppercase tracking-tighter mb-1">INVOICE</h3>
+                        <p class="text-sm font-black text-slate-800">INV NO: <span id="displayInvNum" class="text-blue-600">#M-INV-000000</span></p>
+                        <p class="text-xs font-black text-slate-500">DATE: <span id="currentDate" class="text-slate-800 italic">00/00/0000</span></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8 p-6 bg-slate-50 rounded-[2rem] border border-slate-200 text-sm">
+                    <div class="space-y-1">
+                        <span class="text-[10px] font-black text-blue-600 uppercase tracking-widest block">Customer Details:</span>
+                        <div id="billToName" class="font-black text-slate-800 text-lg uppercase">Walk-In Customer</div>
+                        <div id="billToPhone" class="font-extrabold text-slate-600">Phone: N/A</div>
+                    </div>
+                    <div class="space-y-1 sm:text-right flex flex-col justify-end">
+                        <div class="text-xs font-bold text-slate-500 uppercase">Payment Method:</div>
+                        <div id="billToMode" class="text-lg font-black text-emerald-600 uppercase">CASH</div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto mb-8">
+                    <table class="w-full text-left min-w-[500px]">
+                        <thead>
+                            <tr class="text-[11px] border-b-2 border-slate-200 bg-slate-50/50">
+                                <th class="py-4 px-3">Item Description</th>
+                                <th class="py-4 px-3 text-center">Qty</th>
+                                <th class="py-4 px-3 text-right">Unit Price</th>
+                                <th class="py-4 px-3 text-right">Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="billItems" class="text-slate-800 italic divide-y divide-slate-100">
+                            </tbody>
+                    </table>
+                </div>
+
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-8 pt-4 border-t border-slate-100">
+                    <div class="opacity-40 text-center sm:text-left italic">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=KidsWorld" class="inline-block mb-2 border">
+                        <p class="text-[8px] font-black uppercase tracking-widest">Scan to Pay via UPI</p>
+                    </div>
+                    <div class="w-full sm:w-80 space-y-3">
+                        <div class="flex justify-between text-slate-500 font-extrabold uppercase text-xs">
+                            <span>Sub Total</span>
+                            <span id="subTotal">₹0.00</span>
+                        </div>
+                        <div class="flex justify-between text-emerald-600 font-extrabold uppercase text-xs">
+                            <span>GST Amount</span>
+                            <span id="gstAmount">₹0.00</span>
+                        </div>
+                        <div class="flex justify-between border-t-4 border-blue-600 pt-4 mt-2">
+                            <span class="text-xl font-black text-slate-800 italic uppercase">Grand Total</span>
+                            <span id="grandTotal" class="text-2xl font-black text-blue-600">₹0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let allInvoices = [];
+        let filteredInvoicesGlobal = [];
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); }
+
+        window.onload = () => {
+            
+            const savedTheme = localStorage.getItem('manju_theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-mode');
+            }
+            
+            
+            let today = new Date().toLocaleDateString('en-IN', {day: '2-digit', month: '2-digit', year: 'numeric'});
+            document.getElementById('reportGenDate').innerText = today;
+
+            const config = JSON.parse(localStorage.getItem('manju_ims_config'));
+            if (config) {
+                if(config.shop) {
+                    document.getElementById('displayStoreName').innerText = config.shop;
+                    document.getElementById('reportStoreName').innerText = config.shop;
+                }
+                if(config.address || config.gst) {
+                    let addrHtml = `${config.address || 'Chennai, TN'}<br>GSTIN: ${config.gst || 'N/A'}`;
+                    document.getElementById('displayAddress').innerHTML = addrHtml;
+                    document.getElementById('reportStoreAddress').innerHTML = addrHtml;
+                }
+            }
+
+            
+            allInvoices = JSON.parse(localStorage.getItem('manju_invoices_final')) || [];
+            filteredInvoicesGlobal = [...allInvoices];
+            renderInvoiceTable(allInvoices);
+
+    
+            if (allInvoices.length > 0) {
+                viewInvoiceDetails(allInvoices[0]);
+            }
+        };
+
+        
+        function renderInvoiceTable(data) {
+            const tbody = document.getElementById('invoiceLogRows');
+            const noHistory = document.getElementById('noHistoryMsg');
+
+            if (!tbody) return;
+
+            if (data.length === 0) {
+                tbody.innerHTML = "";
+                noHistory.classList.remove('hidden');
+                return;
+            }
+            noHistory.classList.add('hidden');
+
+            tbody.innerHTML = data.map((inv, index) => {
+                let formattedTotal = typeof inv.grandTotal === 'number' ? "₹" + inv.grandTotal.toFixed(2) : inv.grandTotal;
+                let billDate = inv.date ? inv.date.split(',')[0] : 'N/A';
+
+                return `
+                    <tr class="border-b border-slate-50 hover:bg-slate-50 transition-all">
+                        <td class="p-4 text-slate-500 font-semibold">${billDate}</td>
+                        <td class="p-4 font-mono font-black text-blue-600">${inv.invoiceId || inv.invNo || 'N/A'}</td>
+                        <td class="p-4 font-black uppercase">${inv.customerName || inv.custName || 'Walk-in Customer'}</td>
+                        <td class="p-4 text-center"><span class="bg-slate-100 px-2 py-0.5 rounded text-[10px] font-black uppercase text-slate-600">${inv.paymentMethod || inv.payMode || 'Cash'}</span></td>
+                        <td class="p-4 text-right font-black text-slate-900">${formattedTotal}</td>
+                        <td class="p-4 text-center">
+                            <button onclick="viewFilteredInvoice(${index})" class="bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white px-3 py-1.5 rounded-xl font-black transition-all">
+                                <i class="bi bi-check2-circle"></i> Select Bill
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function viewFilteredInvoice(index) {
+            viewInvoiceDetails(filteredInvoicesGlobal[index]);
+            alert("Bill selected! Go to print option.");
+        }
+
+        
+        function viewInvoiceDetails(bill) {
+            if (!bill) return;
+            
+            document.getElementById('displayInvNum').innerText = bill.invoiceId || bill.invNo || "#M-INV-000000";
+            document.getElementById('currentDate').innerText = bill.date || "00/00/0000";
+            document.getElementById('billToName').innerText = bill.customerName || bill.custName || "Walk-In Customer";
+            document.getElementById('billToPhone').innerText = "Phone: " + (bill.customerPhone || bill.custPhone || "N/A");
+            document.getElementById('billToMode').innerText = bill.paymentMethod || bill.payMode || "Cash";
+
+            let sTotal = typeof bill.subTotal === 'number' ? "₹" + bill.subTotal.toFixed(2) : (bill.subTotal || "₹0.00");
+            let tTax = typeof bill.taxTotal === 'number' ? "₹" + bill.taxTotal.toFixed(2) : (bill.taxTotal || "₹0.00");
+            let gTotal = typeof bill.grandTotal === 'number' ? "₹" + bill.grandTotal.toFixed(2) : (bill.grandTotal || "₹0.00");
+
+            document.getElementById('subTotal').innerText = sTotal;
+            document.getElementById('gstAmount').innerText = tTax;
+            document.getElementById('grandTotal').innerText = gTotal;
+
+            const itemBody = document.getElementById('billItems');
+            if(bill.items && bill.items.length > 0) {
+                itemBody.innerHTML = bill.items.map(item => {
+                    let totalAmt = item.total || (item.qty * item.price);
+                    return `
+                        <tr class="border-b border-slate-100">
+                            <td class="py-3 px-2 uppercase font-black text-slate-800">${item.name}</td>
+                            <td class="py-3 px-2 text-center font-bold">${item.qty}</td>
+                            <td class="py-3 px-2 text-right">₹${parseFloat(item.price).toFixed(2)}</td>
+                            <td class="py-3 px-2 text-right text-blue-600 font-black">₹${parseFloat(totalAmt).toFixed(2)}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } else {
+                itemBody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-slate-400 font-bold">No Items Available</td></tr>`;
+            }
+        }
+
+
+        function filterInvoices() {
+            const searchTerm = document.getElementById('searchInvoice').value.toLowerCase().trim();
+            const filterValue = document.getElementById('dateFilter').value;
+
+            const label = document.getElementById('reportPeriodLabel');
+            label.innerText = filterValue === 'all' ? 'ALL SALES HISTORY' : filterValue.toUpperCase() + ' REPORTS';
+
+            let dateFiltered = getFilteredData(filterValue);
+            filteredInvoicesGlobal = dateFiltered.filter(inv => {
+                let billId = (inv.invoiceId || inv.invNo || "").toLowerCase();
+                let custName = (inv.customerName || inv.custName || "").toLowerCase();
+                return billId.includes(searchTerm) || custName.includes(searchTerm);
+            });
+
+            renderInvoiceTable(filteredInvoicesGlobal);
+        }
+
+        function getFilteredData(filter) {
+            if (filter === 'all') return [...allInvoices];
+            const now = new Date();
+            return allInvoices.filter(inv => {
+                if(!inv.date) return false;
+                let parts = inv.date.split('/');
+                let invDate = parts.length === 3 ? new Date(parts[2], parts[1] - 1, parts[0]) : new Date(inv.date);
+                
+                let diffTime = Math.abs(now - invDate);
+                let diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                if (filter === 'weekly') return diffDays <= 7;
+                if (filter === 'monthly') return diffDays <= 30;
+                return true;
+            });
+        }
+
+        function printSelectedInvoice() {
+            const currentInvNo = document.getElementById('displayInvNum').innerText;
+            if(currentInvNo === "#M-INV-000000" || currentInvNo === "") {
+                return alert("Select Any one bill from below table!");
+            }
+            window.print();
+        }
+
+        function printFilteredTableReport() {
+            const element = document.getElementById('report-table-section');
+            const filterType = document.getElementById('dateFilter').value.toUpperCase();
+            
+            html2pdf().set({ 
+                margin: [10, 10, 10, 10], 
+                filename: 'Sales_Report_' + filterType + '.pdf', 
+                html2canvas: { scale: 3, useCORS: true }, 
+                jsPDF: { format: 'a4', orientation: 'portrait' } 
+            }).from(element).save();
+        }
+    </script>
+</body>
+</html>

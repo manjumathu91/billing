@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manju IMS - Ultimate POS Terminal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body.dark-mode { background-color: #0f172a; color: #f8fafc; }
+      .dark-mode .bg-white { background-color: #1e293b !important; color: white !important; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f3f4f6; overflow-x: hidden; }
+        .input-pos { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 1rem; padding: 0.75rem; outline: none; width: 100%; font-size: 13px; font-weight: 600; transition: all 0.2s; }
+        .input-pos:focus { border-color: #3b82f6; background: white; }
+        .table-scroll-area { width: 100%; overflow-x: auto; background: white; border-radius: 2rem; -webkit-overflow-scrolling: touch; }
+        .nav-link:hover, .active-link { background: #1e293b; color: white; border-left: 4px solid #3b82f6; }
+        
+        /* கேமரா பிரிவியூ */
+        .scanner-container { position: relative; width: 100%; height: 160px; background: #0f172a; border-radius: 1rem; overflow: hidden; }
+        .scanner-video { width: 100%; height: 100%; object-fit: cover; }
+        .laser-line { position: absolute; top: 0; left: 0; width: 100%; height: 3px; background-color: #ef4444; box-shadow: 0 0 12px 3px #ef4444; animation: scanAnimation 2s linear infinite; z-index: 20; }
+        .scan-target-box { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 160px; height: 80px; border: 2px dashed #3b82f6; border-radius: 8px; z-index: 10; pointer-events: none; }
+        @keyframes scanAnimation { 0% { top: 0%; } 50% { top: 100%; } 100% { top: 0%; } }
+    </style>
+</head>
+<body class="flex flex-col lg:flex-row min-h-screen">
+
+    <div id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-[#0f172a] z-50 flex flex-col transform -translate-x-full lg:translate-x-0 lg:static shadow-2xl transition-transform duration-300">
+        <div class="p-8 border-b border-slate-800 flex justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 p-2 rounded-xl text-white font-bold italic text-lg shadow-lg">MS</div>
+                <span class="text-xl font-extrabold text-white tracking-tight italic">DigiGo IMS</span>
+            </div>
+            <button onclick="toggleMenu()" class="lg:hidden text-slate-400 hover:text-white text-xl font-bold bg-slate-800/50 w-8 h-8 rounded-lg flex items-center justify-center">✕</button>
+        </div>
+        <nav class="flex-1 mt-8 px-4 space-y-2 text-slate-400">
+            <a href="index.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">📊 Dashboard</a>
+            <a href="product.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">📦 Products</a>
+            <a href="supplier.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">🤝 Suppliers</a>
+            <a href="#" class="active-link flex items-center gap-4 p-4 rounded-2xl">🏪 Billing </a>
+            <a href="invoice.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">📜 Invoices</a>
+            <a href="revenew.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">💰 Revenue Report</a>
+            <a href="setting.html" class="nav-link flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-800">⚙️ Settings</a>
+        </nav>
+    </div>
+
+    <div class="flex-1 flex flex-col min-w-0">
+        <header class="bg-white border-b p-4 flex justify-between items-center sticky top-0 z-40 shadow-sm">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleMenu()" class="lg:hidden p-2 bg-slate-100 rounded-xl text-slate-600 text-xl">☰</button>
+                <h1 class="text-lg lg:text-2xl font-black text-slate-800 uppercase italic tracking-tighter">Billing Terminal</h1>
+            </div>
+            <span class="text-xs bg-emerald-100 text-emerald-700 font-black px-3 py-1.5 rounded-xl uppercase tracking-wider">Live Terminal</span>
+        </header>
+
+        <main class="p-4 lg:p-8 grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <div class="xl:col-span-2 space-y-6 min-w-0">
+                
+                <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-200 space-y-6">
+                    <h3 class="text-xs font-black uppercase text-slate-400 tracking-wider">Customer Information</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Customer Type</label>
+                            <select id="custType" class="input-pos">
+                                <option value="Walk-in">Walk-in Customer</option>
+                                <option value="Regular">Regular Customer</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Mobile Number</label>
+                            <input type="text" id="custPhone" placeholder="Enter number" class="input-pos">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Customer Name</label>
+                            <input type="text" id="custName" placeholder="Enter customer name" class="input-pos">
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-100">
+
+                    <div class="bg-blue-50/60 p-6 rounded-3xl border-2 border-dashed border-blue-200 space-y-4">
+                        <h4 class="text-sm font-black text-blue-800 uppercase flex items-center gap-2">
+                            <i class="bi bi-lightning-charge-fill"></i> Product Entry Counter
+                        </h4>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="text-[10px] font-black text-blue-600 uppercase tracking-widest block mb-1">Option 1: Dropdown Selection</label>
+                                    <select id="productDropdown" class="input-pos border-blue-300 bg-white">
+                                        <option value="">-- Choose Product --</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-blue-600 uppercase tracking-widest block mb-1">Option 2: Barcode Gun Scan / Manual Type</label>
+                                    <input type="text" id="barcodeInput" placeholder="Scan or Enter barcode..." class="input-pos border-blue-300 font-mono text-blue-700 bg-white">
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col items-center w-full">
+                                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1 self-start">Option 3: Camera Live Preview</label>
+                                <div class="w-full bg-slate-900 p-1.5 rounded-2xl border-4 border-blue-500 shadow-lg mt-1">
+                                    <div class="scanner-container">
+                                        <div class="laser-line"></div>
+                                        <div class="scan-target-box"></div>
+                                        <video id="manju-webcam" class="scanner-video" autoplay playsinline></video>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end pt-2">
+                            <button onclick="addProductToCartFromFields()" class="bg-blue-600 hover:bg-blue-700 text-white font-black text-xs px-6 py-3.5 rounded-xl uppercase tracking-wider transition-all shadow-md active:scale-95">
+                                <i class="bi bi-plus-circle-fill"></i> Add Item
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-scroll-area shadow-sm border border-slate-200">
+                    <table class="w-full text-left min-w-[750px]">
+                        <thead class="bg-[#0f172a] text-white text-[11px] font-black uppercase tracking-widest">
+                            <tr>
+                                <th class="p-4">Item Details</th>
+                                <th class="p-4 text-center">Qty</th>
+                                <th class="p-4 text-right">Unit Price</th>
+                                <th class="p-4 text-right">Tax (GST)</th>
+                                <th class="p-4 text-right">Total Price</th>
+                                <th class="p-4 text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cartRows" class="divide-y divide-slate-100 text-slate-600 text-[12px] font-bold bg-white"></tbody>
+                    </table>
+                    <div id="emptyCartMsg" class="text-center bg-white py-12 text-slate-400 text-xs font-medium rounded-b-[2rem]">
+                        🛒 Empty Cart. Select product, type barcode or scan!
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 lg:p-8 rounded-[2rem] shadow-sm border border-slate-200 h-fit space-y-6">
+                <h3 class="text-xs font-black uppercase text-slate-800 border-b pb-3 tracking-widest italic flex items-center gap-2">
+                    <i class="bi bi-credit-card-2-back-fill text-blue-600"></i> Payment Summary
+                </h3>
+                
+                <div class="space-y-3 text-xs text-slate-500 uppercase tracking-wider">
+                    <div class="flex justify-between font-bold"><span>Sub-Total</span> <span id="subTotal" class="text-slate-800">₹0.00</span></div>
+                    <div class="flex justify-between font-bold text-emerald-600"><span>GST Tax</span> <span id="taxTotal">₹0.00</span></div>
+                </div>
+
+                <div class="border-t-2 border-dashed pt-4">
+                    <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Payment Method</label>
+                    <select id="paymentMethod" class="input-pos bg-slate-50">
+                        <option value="Cash">Cash Payment</option>
+                        <option value="UPI / QR Scan">UPI / QR Scan</option>
+                        <option value="Card">Credit / Debit Card</option>
+                    </select>
+                </div>
+
+                <div class="bg-slate-900 text-white p-6 rounded-2xl flex justify-between items-center shadow-inner">
+                    <span class="text-[10px] uppercase tracking-widest opacity-60 font-black">Total Payable</span>
+                    <span id="grandTotal" class="text-2xl font-black text-amber-400 tracking-tight">₹0.00</span>
+                </div>
+
+                <div class="mt-6">
+                    <button onclick="processInvoiceDownloadAndPrint()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black text-sm px-6 py-4 rounded-2xl uppercase tracking-wider transition-all flex items-center justify-center gap-2 active:scale-95 shadow-lg shadow-blue-600/20">
+                          <i class="bi bi-printer-fill text-lg"></i> Download & Print Invoice
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="printModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] p-6 shadow-2xl max-w-sm w-full border border-slate-100 flex flex-col">
+            
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="font-black text-xs text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                    <i class="bi bi-file-earmark-text-fill text-blue-600"></i> Invoice Preview
+                </h3>
+                <span class="text-[9px] font-black bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-lg">Downloaded ✓</span>
+            </div>
+            
+            <div class="border border-slate-200 rounded-2xl p-3 bg-slate-50 max-h-[300px] overflow-y-auto">
+                <div id="popup-bill-view" class="bg-white p-3 text-slate-800 font-mono text-[11px] shadow-sm rounded-xl">
+                    <div class="text-center border-b border-dashed border-slate-400 pb-2 mb-2">
+                        <h2 class="text-xs font-black uppercase">MANJU SUPERMARKET</h2>
+                        <p class="text-[9px] text-slate-400">Chennai, Tamil Nadu</p>
+                    </div>
+                    
+                    <div class="space-y-0.5 mb-2 border-b border-dashed border-slate-200 pb-2 text-[10px]">
+                        <p><span class="text-slate-400">INV NO:</span> <span id="popInvNumber" class="font-bold text-slate-800"></span></p>
+                        <p><span class="text-slate-400">DATE:</span> <span id="popDate" class="text-slate-800"></span></p>
+                        <p><span class="text-slate-400">CUST:</span> <span id="popCustName" class="text-slate-800"></span></p>
+                    </div>
+
+                    <table class="w-full text-left mb-2">
+                        <thead>
+                            <tr class="border-b border-slate-300 text-slate-400 uppercase font-bold text-[9px]"><th class="pb-1">Item</th><th class="pb-1 text-center">Qty</th><th class="pb-1 text-right">Total</th></tr>
+                        </thead>
+                        <tbody id="popItems" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                    </table>
+
+                    <div class="border-t border-dashed border-slate-400 pt-1.5 space-y-0.5 text-right text-[10px]">
+                        <p class="text-slate-400">SUB TOTAL: <span id="popSub" class="text-slate-800 font-bold ml-1"></span></p>
+                        <p class="text-emerald-600">TAX (GST): <span id="popTax" class="font-bold ml-1"></span></p>
+                        <p class="text-xs font-black text-blue-700 pt-1 border-t border-slate-200 mt-1">NET TOTAL: <span id="popGrand" class="ml-1"></span></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mt-4">
+                <button onclick="closePrintModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs py-3 rounded-xl uppercase tracking-wider transition-all text-center">
+                    ✕ Cancel
+                </button>
+                <button onclick="triggerActualPrint()" class="bg-blue-600 hover:bg-blue-700 text-white font-black text-xs py-3 rounded-xl uppercase tracking-wider transition-all text-center shadow-md">
+                    🖨️ Print Bill
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div style="display: none;">
+        <div id="hidden-invoice-template" style="width: 595px; padding: 40px; background: white; color: #000; font-family: sans-serif;">
+            <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px;">
+                <h1 style="font-size: 24px; font-weight: 900; margin: 0;">MANJU STORE SUPERMARKET</h1>
+                <p style="font-size: 10px; color: #666; margin: 5px 0 0 0;">Chennai, Tamil Nadu</p>
+            </div>
+            <table style="width: 100%; font-size: 11px; margin-bottom: 20px; line-height: 1.6;">
+                <tr>
+                    <td><strong>Customer:</strong> <span id="pdfCustName"></span></td>
+                    <td style="text-align: right;"><strong>Date:</strong> <span id="pdfDate"></span></td>
+                </tr>
+                <tr>
+                    <td><strong>Mobile:</strong> <span id="pdfCustPhone"></span></td>
+                    <td style="text-align: right;"><strong>Payment:</strong> <span id="pdfPayMode"></span></td>
+                </tr>
+                <tr>
+                    <td><strong>Type:</strong> <span id="pdfCustType"></span></td>
+                    <td style="text-align: right;"><strong>Invoice No:</strong> <span id="pdfInvNumber"></span></td>
+                </tr>
+            </table>
+            <table style="width: 100%; font-size: 11px; border-collapse: collapse; margin-top: 10px;">
+                <thead>
+                    <tr style="border-bottom: 2px solid #000; font-weight: bold; color: #555;">
+                        <th style="text-align: left; padding: 5px 0;">Item Description</th>
+                        <th style="text-align: center; padding: 5px 0;">Qty</th>
+                        <th style="text-align: right; padding: 5px 0;">Price</th>
+                        <th style="text-align: right; padding: 5px 0;">Total</th>
+                    </tr>
+                </thead>
+                <tbody id="pdfItems"></tbody>
+            </table>
+            <div style="border-top: 2px solid #000; padding-top: 15px; margin-top: 30px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=upi://pay?pa=manju@okaxis&pn=ManjuMart&cu=INR" style="border: 1px solid #ccc; padding: 2px;">
+                </div>
+                <div style="text-align: right; font-size: 12px; font-weight: bold;">
+                    <p style="margin: 2px 0;">SUB TOTAL: <span id="pdfSub"></span></p>
+                    <p style="margin: 2px 0; color: green;">TAX (GST): <span id="pdfTax"></span></p>
+                    <h3 style="margin: 5px 0 0 0; font-size: 15px; color: #1d4ed8;">NET TOTAL: <span id="pdfGrand"></span></h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+   <script>
+        let stockItems = [];
+        let cart = [];
+        let videoStream = null;
+        let lastGeneratedInvoiceId = ""; 
+
+        window.onload = () => {
+            const savedTheme = localStorage.getItem('manju_theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-mode');
+            }
+            
+            loadStockFromLocalStorage();
+            populateProductDropdown();
+            initManjuNativeWebcam(); 
+            renderCart();
+
+            const barcodeField = document.getElementById('barcodeInput');
+            // ஸ்கேன் அல்லது டைப் செய்யும்போது கச்சிதமாக ஒர்க் ஆக 5 கேரக்டர் வந்ததும் செக் செய்யும்
+            barcodeField.addEventListener('input', function() {
+                const val = this.value.trim();
+                if (val.length >= 5) { addByBarcodeValue(val); }
+            });
+
+            barcodeField.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (this.value.trim() !== "") {
+                        addByBarcodeValue(this.value.trim());
+                    }
+                }
+            });
+        };
+
+        function loadStockFromLocalStorage() {
+            // தயாரிப்புகள் பக்கத்துல இருக்குற அதே கீ
+            stockItems = JSON.parse(localStorage.getItem('manju_ims_final')) || [];
+        }
+
+        function initManjuNativeWebcam() {
+            const videoElement = document.getElementById('manju-webcam');
+            if (videoElement && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 480 } } })
+                .then(function(stream) { videoStream = stream; videoElement.srcObject = stream; })
+                .catch(function(err) { console.log("Webcam Error: ", err); });
+            }
+        }
+
+        function populateProductDropdown() {
+            const dropdown = document.getElementById('productDropdown');
+            if(!dropdown) return;
+            dropdown.innerHTML = '<option value="">-- Choose Product --</option>';
+            stockItems.forEach((item, index) => {
+                let currentStock = parseInt(item.qty || item.quantity || 0);
+                if (currentStock > 0) {
+                    dropdown.innerHTML += `<option value="${index}">${item.name} (Stock: ${currentStock}) - ₹${item.price}</option>`;
+                }
+            });
+        }
+
+        function addProductToCartFromFields() {
+            const dropdown = document.getElementById('productDropdown');
+            const barcodeField = document.getElementById('barcodeInput');
+            
+            if (dropdown && dropdown.value !== "") {
+                // String-ஐ Number-ஆக மாற்றி இன்டெக்ஸ் எடுக்கிறோம்
+                const itemIndex = parseInt(dropdown.value);
+                const targetProduct = stockItems[itemIndex];
+                if(targetProduct) {
+                    executeAddToCart(targetProduct);
+                }
+                dropdown.value = "";
+            } else if (barcodeField && barcodeField.value.trim() !== "") {
+                addByBarcodeValue(barcodeField.value.trim());
+            } else {
+                alert("Select Any item!");
+            }
+        }
+
+        function addByBarcodeValue(code) {
+            loadStockFromLocalStorage();
+            
+            // barcode, code, pcode ஆகிய மூன்று சாத்தியக்கூறுகளையும் செக் செய்கிறது (Safe check)
+            const product = stockItems.find(item => {
+                let itemBarcode = item.barcode || item.code || item.pcode || "";
+                return itemBarcode.toString().trim().toLowerCase() === code.toString().trim().toLowerCase();
+            });
+
+            if (product) {
+                executeAddToCart(product);
+                const barcodeField = document.getElementById('barcodeInput');
+                if(barcodeField) barcodeField.value = "";
+            } else {
+                console.log("Product not found for barcode: " + code);
+            }
+        }
+
+        function executeAddToCart(product) {
+            // கார்டில் ஏற்கனவே இந்த பார்கோடு இருக்கிறதா எனப் பார்க்கிறது
+            let pBarcode = product.barcode || product.code || product.pcode || "N/A";
+            const existing = cart.find(item => item.code.toString() === pBarcode.toString());
+            
+            let availableStock = parseInt(product.qty || product.quantity || 0);
+            let currentQtyInCart = existing ? existing.qty : 0;
+
+            if (currentQtyInCart >= availableStock) {
+                alert(`⚠️ No Stock! ${product.name} only ${availableStock} items available.`);
+                return;
+            }
+
+            if (existing) { 
+                existing.qty++; 
+            } else {
+                let pureGst = product.gst ? parseInt(product.gst.toString().replace(/[^0-9]/g, "")) : 5;
+                cart.push({ 
+                    code: pBarcode, 
+                    name: product.name, 
+                    price: parseFloat(product.price || 0), 
+                    gst: pureGst, 
+                    qty: 1 
+                });
+            }
+            renderCart();
+        }
+
+        function renderCart() {
+            const tbody = document.getElementById('cartRows');
+            const emptyMsg = document.getElementById('emptyCartMsg');
+            if(!tbody) return;
+
+            if(cart.length === 0) {
+                tbody.innerHTML = ""; 
+                if(emptyMsg) emptyMsg.classList.remove('hidden');
+                if(document.getElementById('subTotal')) document.getElementById('subTotal').innerText = "₹0.00";
+                if(document.getElementById('taxTotal')) document.getElementById('taxTotal').innerText = "₹0.00";
+                if(document.getElementById('grandTotal')) document.getElementById('grandTotal').innerText = "₹0.00";
+                return;
+            }
+            
+            if(emptyMsg) emptyMsg.classList.add('hidden');
+            let subTotal = 0; let totalTax = 0;
+
+            tbody.innerHTML = cart.map((item, index) => {
+                let basePriceSum = item.price * item.qty;
+                let calculatedTax = (basePriceSum * item.gst) / 100;
+                let rowFinalTotal = basePriceSum + calculatedTax;
+                subTotal += basePriceSum; totalTax += calculatedTax;
+
+                return `
+                    <tr class="border-b border-slate-100 bg-white">
+                        <td class="p-4 uppercase font-black text-slate-800">${item.name} <br><span class="text-[9px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">${item.code}</span></td>
+                        <td class="p-4 text-center font-black text-blue-600">
+                            <div class="flex items-center justify-center gap-2">
+                                <button onclick="updateQty(${index}, -1)" class="bg-slate-100 px-2 py-0.5 rounded">-</button>
+                                <span>${item.qty}</span>
+                                <button onclick="updateQty(${index}, 1)" class="bg-slate-100 px-2 py-0.5 rounded">+</button>
+                            </div>
+                        </td>
+                        <td class="p-4 text-right">₹${item.price.toFixed(2)}</td>
+                        <td class="p-4 text-right text-emerald-600">${item.gst}%</td>
+                        <td class="p-4 text-right text-slate-900 font-black">₹${rowFinalTotal.toFixed(2)}</td>
+                        <td class="p-4 text-center"><button onclick="removeCartItem(${index})" class="text-red-500 bg-red-50 px-2 py-1 rounded-xl">✕</button></td>
+                    </tr>`;
+            }).join('');
+
+            let grandTotal = subTotal + totalTax;
+            if(document.getElementById('subTotal')) document.getElementById('subTotal').innerText = `₹${subTotal.toFixed(2)}`;
+            if(document.getElementById('taxTotal')) document.getElementById('taxTotal').innerText = `₹${totalTax.toFixed(2)}`;
+            if(document.getElementById('grandTotal')) document.getElementById('grandTotal').innerText = `₹${grandTotal.toFixed(2)}`;
+        }
+
+        function updateQty(index, change) {
+            let item = cart[index];
+            loadStockFromLocalStorage();
+            const product = stockItems.find(s => {
+                let sBarcode = s.barcode || s.code || s.pcode || "";
+                return sBarcode.toString() === item.code.toString();
+            });
+            let availableStock = product ? parseInt(product.qty || product.quantity || 0) : 999;
+            if(item.qty + change <= 0) { removeCartItem(index); }
+            else if (item.qty + change > availableStock) { alert(`Low Stock! Only ${availableStock} items available.`); }
+            else { item.qty += change; renderCart(); }
+        }
+
+        function removeCartItem(index) { cart.splice(index, 1); renderCart(); }
+
+        function processInvoiceDownloadAndPrint() {
+            if(cart.length === 0) return alert("Cart is Empty!");
+
+            loadStockFromLocalStorage();
+            let subTotal = 0; let totalTax = 0;
+            let invoiceItemsHtml = "";
+            let popupItemsHtml = "";
+
+            cart.forEach(cartItem => {
+                let targetProduct = stockItems.find(stock => {
+                    let sBarcode = stock.barcode || stock.code || stock.pcode || "";
+                    return sBarcode.toString() === cartItem.code.toString();
+                });
+                
+                if (targetProduct) {
+                    let currentStock = parseInt(targetProduct.qty || targetProduct.quantity || 0);
+                    let newStock = Math.max(0, currentStock - cartItem.qty);
+                    if (targetProduct.hasOwnProperty('qty')) targetProduct.qty = newStock;
+                    else if (targetProduct.hasOwnProperty('quantity')) targetProduct.quantity = newStock;
+                }
+
+                let rowTotal = (cartItem.price * cartItem.qty) + ((cartItem.price * cartItem.qty * cartItem.gst) / 100);
+                subTotal += (cartItem.price * cartItem.qty);
+                totalTax += ((cartItem.price * cartItem.qty * cartItem.gst) / 100);
+                
+                invoiceItemsHtml += `<tr style="border-bottom: 1px solid #eee;"><td style="padding: 6px 0; uppercase">${cartItem.name}</td><td style="text-align: center;">${cartItem.qty}</td><td style="text-align: right;">₹${cartItem.price.toFixed(2)}</td><td style="text-align: right;">₹${rowTotal.toFixed(2)}</td></tr>`;
+                popupItemsHtml += `<tr class="border-b border-slate-100"><td class="py-1.5 uppercase font-bold text-slate-800">${cartItem.name}</td><td class="py-1.5 text-center">${cartItem.qty}</td><td class="py-1.5 text-right font-bold">₹${rowTotal.toFixed(2)}</td></tr>`;
+            });
+
+            localStorage.setItem('manju_ims_final', JSON.stringify(stockItems));
+
+            let invoicesList = JSON.parse(localStorage.getItem('manju_invoices_final')) || [];
+            lastGeneratedInvoiceId = "INV-" + Math.floor(100000 + Math.random() * 900000);
+            let currentDate = new Date().toLocaleDateString('en-IN');
+
+            let cName = document.getElementById('custName') ? document.getElementById('custName').value.trim() : "Walk-in Customer";
+            let cPhone = document.getElementById('custPhone') ? document.getElementById('custPhone').value.trim() : "N/A";
+            let cType = document.getElementById('custType') ? document.getElementById('custType').value : "Retail";
+            
+            let pMethod = "Cash";
+            if(document.getElementById('paymentMethod')) { pMethod = document.getElementById('paymentMethod').value; }
+            else if(document.getElementById('paymentMode')) { pMethod = document.getElementById('paymentMode').value; }
+
+            let invoiceDataForStorage = {
+                invoiceId: lastGeneratedInvoiceId, 
+                date: currentDate,
+                customerName: cName || "Walk-in Customer",
+                customerPhone: cPhone || "N/A",
+                customerType: cType,
+                paymentMethod: pMethod,
+                items: cart, 
+                subTotal: subTotal, 
+                taxTotal: totalTax, 
+                grandTotal: (subTotal + totalTax)
+            };
+
+            invoicesList.unshift(invoiceDataForStorage);
+            localStorage.setItem('manju_invoices_final', JSON.stringify(invoicesList));
+
+            const todayISO = new Date().toISOString().split('T')[0]; 
+            let revenueBill = {
+                date: todayISO,
+                invNo: lastGeneratedInvoiceId,
+                custName: invoiceDataForStorage.customerName,
+                payMode: invoiceDataForStorage.paymentMethod,
+                grandTotal: "₹" + (subTotal + totalTax).toLocaleString('en-IN', {minimumFractionDigits: 2})
+            };
+            let salesHistory = JSON.parse(localStorage.getItem('sales_history')) || [];
+            salesHistory.unshift(revenueBill);
+            localStorage.setItem('sales_history', JSON.stringify(salesHistory));
+
+            if(document.getElementById('pdfCustName')) document.getElementById('pdfCustName').innerText = invoiceDataForStorage.customerName;
+            if(document.getElementById('pdfCustPhone')) document.getElementById('pdfCustPhone').innerText = invoiceDataForStorage.customerPhone;
+            if(document.getElementById('pdfCustType')) document.getElementById('pdfCustType').innerText = invoiceDataForStorage.customerType;
+            if(document.getElementById('pdfPayMode')) document.getElementById('pdfPayMode').innerText = invoiceDataForStorage.paymentMethod;
+            if(document.getElementById('pdfDate')) document.getElementById('pdfDate').innerText = invoiceDataForStorage.date;
+            if(document.getElementById('pdfInvNumber')) document.getElementById('pdfInvNumber').innerText = invoiceDataForStorage.invoiceId;
+            if(document.getElementById('pdfItems')) document.getElementById('pdfItems').innerHTML = invoiceItemsHtml;
+            if(document.getElementById('pdfSub')) document.getElementById('pdfSub').innerText = "₹" + subTotal.toFixed(2);
+            if(document.getElementById('pdfTax')) document.getElementById('pdfTax').innerText = "₹" + totalTax.toFixed(2);
+            if(document.getElementById('pdfGrand')) document.getElementById('pdfGrand').innerText = "₹" + (subTotal + totalTax).toFixed(2);
+
+            if(document.getElementById('popCustName')) document.getElementById('popCustName').innerText = invoiceDataForStorage.customerName;
+            if(document.getElementById('popDate')) document.getElementById('popDate').innerText = invoiceDataForStorage.date;
+            if(document.getElementById('popInvNumber')) document.getElementById('popInvNumber').innerText = invoiceDataForStorage.invoiceId;
+            if(document.getElementById('popItems')) document.getElementById('popItems').innerHTML = popupItemsHtml;
+            if(document.getElementById('popSub')) document.getElementById('popSub').innerText = "₹" + subTotal.toFixed(2);
+            if(document.getElementById('popTax')) document.getElementById('popTax').innerText = "₹" + totalTax.toFixed(2);
+            if(document.getElementById('popGrand')) document.getElementById('popGrand').innerText = "₹" + (subTotal + totalTax).toFixed(2);
+
+            const element = document.getElementById('hidden-invoice-template');
+            if(element && typeof html2pdf === 'function') {
+                const opt = {
+                    margin: 10, filename: `${invoiceDataForStorage.invoiceId}_Bill.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                };
+                html2pdf().from(element).set(opt).save().then(() => {
+                    if(document.getElementById('printModal')) document.getElementById('printModal').classList.remove('hidden');
+                });
+            } else {
+                if(document.getElementById('printModal')) document.getElementById('printModal').classList.remove('hidden');
+            }
+        }
+
+        function triggerActualPrint() {
+            const printContent = document.getElementById('popup-bill-view').innerHTML;
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write('<html><head><title>Print Bill</title>');
+            printWindow.document.write('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">');
+            printWindow.document.write('</head><body style="font-family:monospace; padding:20px;">');
+            printWindow.document.write(printContent);
+            printWindow.document.write('</body></html>');
+            printWindow.document.close();
+            
+            printWindow.focus();
+            setTimeout(() => {
+                printWindow.print();
+                printWindow.close();
+                closePrintModal();
+            }, 400);
+        }
+
+        function closePrintModal() {
+            document.getElementById('printModal').classList.add('hidden');
+            clearBillingScreen();
+        }
+
+        function clearBillingScreen() {
+            cart = []; renderCart();
+            if(document.getElementById('custName')) document.getElementById('custName').value = "";
+            if(document.getElementById('custPhone')) document.getElementById('custPhone').value = "";
+            if(document.getElementById('barcodeInput')) document.getElementById('barcodeInput').value = "";
+            populateProductDropdown();
+        }
+
+        function toggleMenu() {
+            const sidebar = document.getElementById('sidebar');
+            if(sidebar) sidebar.classList.toggle('-translate-x-full');
+        }
+</script>
+</body>
+</html>
